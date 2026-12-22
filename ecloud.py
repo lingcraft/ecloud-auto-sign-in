@@ -51,7 +51,6 @@ def login(username, password):
         return False
     lt, return_url, param_id, account_type = [res.json()["data"][key] for key in ("lt", "returnUrl", "paramId", "accountType")]
 
-    # 2026-12 登录页改版：RSA 公钥改由 encryptConf.do 提供，加密前缀也改为接口返回的 pre
     res = session.post(
         "https://open.e.189.cn/api/logbox/config/encryptConf.do",
         data={"appId": "cloud"},
