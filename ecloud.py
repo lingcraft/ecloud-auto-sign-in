@@ -51,23 +51,25 @@ def login(username, password):
         return False
     lt, return_url, param_id, account_type = [res.json()["data"][key] for key in ("lt", "returnUrl", "paramId", "accountType")]
 
-    res = session.get(
-        "https://open.e.189.cn/api/logbox/separate/wap/login.html",
-        params=params,
+    # 2026-12 登录页改版：RSA 公钥改由 encryptConf.do 提供，加密前缀也改为接口返回的 pre
+    res = session.post(
+        "https://open.e.189.cn/api/logbox/config/encryptConf.do",
+        data={"appId": "cloud"},
         timeout=10
     )
-    if not (match := search(r"id=\"j_rsaKey\"\s+value=\"([^\"]+)\"", res.text)):
+    if res.json()["result"] != 0:
         sio.write("获取RSA密钥失败\n")
         return False
-    j_rsa_key = match.group(1)
+    j_rsa_key = res.json()["data"]["pubKey"]
+    rsa_pre = res.json()["data"].get("pre") or "{RSA}"
 
     res = session.post(
         "https://open.e.189.cn/api/logbox/oauth2/loginSubmit.do",
         data={
             "appKey": "cloud",
             "accountType": account_type,
-            "userName": f"{{RSA}}{rsa_encode(j_rsa_key, username)}",
-            "password": f"{{RSA}}{rsa_encode(j_rsa_key, password)}",
+            "userName": f"{rsa_pre}{rsa_encode(j_rsa_key, username)}",
+            "password": f"{rsa_pre}{rsa_encode(j_rsa_key, password)}",
             "validateCode": "",
             "captchaToken": "",
             "returnUrl": return_url,
